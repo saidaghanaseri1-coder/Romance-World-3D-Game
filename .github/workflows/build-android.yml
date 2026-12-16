@@ -31,13 +31,18 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Check Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -d "$ANDROID_HOME"
+          command -v sdkmanager
+          sdkmanager --version
 
       - name: Install Android Requirements
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager --install \
+          set -e
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+          sdkmanager --sdk_root="$ANDROID_HOME" --install \
             "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0" \
@@ -45,12 +50,11 @@ jobs:
             "cmake;3.10.2.4988404" \
             "ndk;23.2.8568313"
 
-      - name: Verify Godot and Android
+      - name: Verify Tools
         run: |
           godot --version
           java -version
-          echo "Android SDK: $ANDROID_HOME"
-          test -d "$ANDROID_HOME"
+          sdkmanager --list_installed
 
       - name: Check Project Files
         run: |
@@ -60,7 +64,7 @@ jobs:
           test -f scripts/world.gd
           test -f scripts/player.gd
 
-      - name: Configure Godot Android Paths
+      - name: Configure Godot Android
         run: |
           mkdir -p ~/.config/godot
           cat > ~/.config/godot/editor_settings-4.tres <<EOF
@@ -70,7 +74,7 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
-      - name: Import Project
+      - name: Import Godot Project
         run: |
           godot --headless --editor --path . --quit
 

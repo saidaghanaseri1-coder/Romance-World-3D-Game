@@ -1,5 +1,5 @@
 
-name: Romance World 3D - Android Build
+name: Romance World 3D Android Build
 
 on:
   workflow_dispatch:
@@ -27,38 +27,40 @@ jobs:
       - name: Setup Godot 4.3
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.3
+          version: 4.3.0
           use-dotnet: false
+          include-templates: true
 
-      - name: Install Android SDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android Packages
+      - name: Install Android Requirements
         run: |
+          yes | sdkmanager --licenses || true
           sdkmanager --install \
             "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0" \
-            "cmdline-tools;latest"
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
 
-      - name: Install Godot Export Templates
-        run: |
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
-          unzip -q templates.tpz -d templates
-          cp -r templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
-
-      - name: Check Project
+      - name: Verify Godot and Android
         run: |
           godot --version
+          java -version
+          echo "Android SDK: $ANDROID_HOME"
+          test -d "$ANDROID_HOME"
+
+      - name: Check Project Files
+        run: |
           test -f project.godot
           test -f export_presets.cfg
           test -f scenes/main.tscn
           test -f scripts/world.gd
           test -f scripts/player.gd
-          godot --headless --editor --path . --quit
 
-      - name: Configure Android SDK
+      - name: Configure Godot Android Paths
         run: |
           mkdir -p ~/.config/godot
           cat > ~/.config/godot/editor_settings-4.tres <<EOF
@@ -68,10 +70,15 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
-      - name: Export APK
+      - name: Import Project
+        run: |
+          godot --headless --editor --path . --quit
+
+      - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/RomanceWorld3D.apk
+          godot --headless --path . \
+            --export-debug "Android" build/RomanceWorld3D.apk
           test -s build/RomanceWorld3D.apk
 
       - name: Upload APK

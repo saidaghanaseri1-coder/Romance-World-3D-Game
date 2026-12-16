@@ -1,0 +1,27 @@
+name: Build Romance World 3D
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Project
+        uses: actions/checkout@v4
+
+      - name: Build Android APK
+        uses: barichello/godot-ci:4.3
+        with:
+          godot_version: 4.3
+          export_templates: true
+        env:
+          GODOT_VERSION: 4.3
+
+      - name: Show Project Files
+        run: |
+          find . -maxdepth 3 -type f

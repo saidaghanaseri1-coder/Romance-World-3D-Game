@@ -1,5 +1,5 @@
 
-name: Romance World 3D Android Build
+name: Romance World 3D - Android Build
 
 on:
   workflow_dispatch:
@@ -12,7 +12,12 @@ permissions:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-22.04
+
+    env:
+      ANDROID_HOME: /home/runner/.android/sdk
+      ANDROID_SDK_ROOT: /home/runner/.android/sdk
 
     steps:
       - name: Checkout Project
@@ -31,33 +36,37 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Check Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          test -d "$ANDROID_HOME"
-          command -v sdkmanager
-          sdkmanager --version
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          accept-android-sdk-licenses: true
 
       - name: Install Android Requirements
+        shell: bash
         run: |
           set -e
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+
           sdkmanager --sdk_root="$ANDROID_HOME" --install \
             "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0" \
-            "cmdline-tools;latest" \
-            "cmake;3.10.2.4988404" \
-            "ndk;23.2.8568313"
+            "ndk;23.2.8568313" \
+            "cmake;3.10.2.4988404"
 
-      - name: Verify Tools
+      - name: Verify Android SDK
         run: |
-          godot --version
+          set -e
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -d "$ANDROID_HOME"
+          test -x "$ANDROID_HOME/cmdline-tools/$(ls "$ANDROID_HOME/cmdline-tools" | head -n 1)/bin/sdkmanager"
+          sdkmanager --sdk_root="$ANDROID_HOME" --list_installed
           java -version
-          sdkmanager --list_installed
+          godot --version
 
       - name: Check Project Files
         run: |
+          set -e
           test -f project.godot
           test -f export_presets.cfg
           test -f scenes/main.tscn
@@ -67,6 +76,7 @@ jobs:
       - name: Configure Godot Android
         run: |
           mkdir -p ~/.config/godot
+
           cat > ~/.config/godot/editor_settings-4.tres <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
@@ -80,9 +90,13 @@ jobs:
 
       - name: Export Android APK
         run: |
+          set -e
           mkdir -p build
+
           godot --headless --path . \
-            --export-debug "Android" build/RomanceWorld3D.apk
+            --export-debug "Android" \
+            build/RomanceWorld3D.apk
+
           test -s build/RomanceWorld3D.apk
 
       - name: Upload APK
